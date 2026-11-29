@@ -16,7 +16,7 @@ import {
   Ghost,
   MessageSquare,
 } from 'lucide-react';
-import Header from '../../Components/Header';
+import AdminHeader from '../../Components/AdminHeader';
 import { databases, storage, appwriteConfig, account } from '../../appwrite/Client';
 import { ID, Query } from 'appwrite';
 
@@ -213,7 +213,7 @@ const ComTutorCourseDetail = () => {
         title: `New Material: ${course ? course.courseCode : 'Course'}`,
         message: `New resource uploaded: ${title.trim()}`,
         type: 'MATERIAL',
-        relatedId: response.$id,
+        relatedId: response.courseId,
       });
 
       setTitle('');
@@ -327,7 +327,7 @@ const ComTutorCourseDetail = () => {
         </div>
 
         {/* Course Header */}
-        <Header
+        <AdminHeader
           title={
             course
               ? `${course.courseCode}: ${course.courseTitle}`
