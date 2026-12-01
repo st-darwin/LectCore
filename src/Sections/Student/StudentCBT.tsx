@@ -16,7 +16,7 @@ import {
   Globe,
   Building2
 } from 'lucide-react';
-import Header from '../../Components/Header';
+import Header from '../../Components/AdminHeader';
 import { account, databases, appwriteConfig } from '../../appwrite/Client';
 import { Query, ID } from 'appwrite';
 

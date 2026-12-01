@@ -208,7 +208,7 @@ const StudentDashboard = () => {
               <span>Academic Portal</span>
             </div>
             <h1 className="text-xl sm:text-2xl md:text-3xl tracking-tight text-slate-900 font-semibold truncate">
-              Welcome back, {userName} 👋
+             Hello, {userName} 👋
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 max-w-xl leading-relaxed">
               Your academic command center is synchronized. Track your active courses, assignments, and study schedule below.

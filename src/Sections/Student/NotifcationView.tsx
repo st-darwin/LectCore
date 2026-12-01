@@ -65,6 +65,9 @@ const NotificationView: React.FC = () => {
     } else if (type === 'COURSE' || type === 'MATERIAL' || type === 'MATERIALS') {
       navigate(relatedId ? `/student/courses/${relatedId}` : '/student/courses');
     }
+    else if (type==='CBT' || type === 'TEST' || type === 'ASSESSMENT') {
+      navigate(`/student/cbt`);
+    }
   };
 
   const filteredNotifications = notifications.filter((n) => {
