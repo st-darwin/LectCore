@@ -57,11 +57,6 @@ interface CBTResult {
   $createdAt?: string;
 }
 
-interface UserProfile {
-  userId: string;
-  name?: string;
-  campusId?: string;
-}
 
 const getTimestamp = (date?: string) => {
   if (!date) return 0;

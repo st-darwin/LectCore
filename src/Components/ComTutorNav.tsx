@@ -102,7 +102,7 @@ const ComTutorNav = () => {
         <div className="flex items-center gap-2">
           <NotificationBell
             unreadCount={unreadCount}
-            isOpen={isNotificationOpen}
+           
             onClick={() => setIsNotificationOpen((prev) => !prev)}
           />
 
@@ -239,7 +239,7 @@ const ComTutorNav = () => {
 
           <NotificationBell
             unreadCount={unreadCount}
-            isOpen={isNotificationOpen}
+           
             onClick={() => setIsNotificationOpen((prev) => !prev)}
           />
         </div>
