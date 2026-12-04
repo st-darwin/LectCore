@@ -1,12 +1,69 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { auth } from '../../appwrite/Auth';
-import { User, Phone, Hash, Mail, Lock, ArrowRight, ShieldCheck, Zap, Building2, ChevronDown } from 'lucide-react';
-import logo from "../../assets/icons/logo.png";
+import {
+  User,
+  Phone,
+  Hash,
+  Mail,
+  Lock,
+  ArrowRight,
+  Building2,
+  ChevronDown,
+  Eye,
+  EyeOff,
+  Loader2,
+  GraduationCap,
+  BookOpen,
+  Users,
+  ShieldCheck,
+  Ghost,
+} from 'lucide-react';
+import logo from '../../assets/icons/logo.png';
 
-type UserRole = 'student' | 'lecturer' | 'community_student' | 'community_tutor';
+type UserRole =
+  | 'student'
+  | 'lecturer'
+  | 'community_student'
+  | 'community_tutor';
+
+interface RoleOption {
+  value: UserRole;
+  label: string;
+  hint: string;
+  icon: typeof GraduationCap;
+}
+
+const roles: RoleOption[] = [
+  {
+    value: 'student',
+    label: 'Student',
+    hint: 'Campus courses & slides',
+    icon: GraduationCap,
+  },
+  {
+    value: 'lecturer',
+    label: 'Lecturer',
+    hint: 'Classes & student rosters',
+    icon: BookOpen,
+  },
+  {
+    value: 'community_student',
+    label: 'Community Learner',
+    hint: 'Open learning cohorts',
+    icon: Users,
+  },
+  {
+    value: 'community_tutor',
+    label: 'Community Tutor',
+    hint: 'Host community tracks',
+    icon: ShieldCheck,
+  },
+];
 
 export default function Signup() {
+  const navigate = useNavigate();
+
   const [role, setRole] = useState<UserRole>('student');
   const [formData, setFormData] = useState({
     university: 'Mountain Top University (MTU)',
@@ -19,220 +76,422 @@ export default function Signup() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const isCommunity = role === 'community_student' || role === 'community_tutor';
+  const isCommunity =
+    role === 'community_student' || role === 'community_tutor';
+  const activeRole = roles.find((item) => item.value === role);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    if (error) setError('');
   };
 
-  const handleSignup = async (e: React.FormEvent) => {
+  const handleRoleChange = (newRole: UserRole) => {
+    setRole(newRole);
+    setFormData((prev) => ({ ...prev, campusId: '' }));
+    setError('');
+  };
+
+  const handleSignup = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
 
+    if (formData.password.length < 8) {
+      setError('Password should be at least 8 characters long.');
+      return;
+    }
+
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
+      setError('Passwords do not match.');
       return;
     }
 
     setLoading(true);
+
     try {
       await auth.register({
-        name: formData.name,
-        email: formData.email,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
         pass: formData.password,
-        phone: formData.phone,
-        campusId: isCommunity ? formData.phone : formData.campusId,
-        university: isCommunity ? 'Global Community' : formData.university,
-        role: role,
+        phone: formData.phone.trim(),
+        campusId: isCommunity
+          ? formData.phone.trim()
+          : formData.campusId.trim(),
+        university: isCommunity
+          ? 'Global Community'
+          : formData.university,
+        role,
       });
+
       navigate('/admin');
-    } catch (err: any) {
-      setError(err.message || 'Failed to create account');
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to create account.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  const inputClass =
+    'w-full rounded-2xl border border-slate-200/80 bg-slate-50/60 py-3 pl-10 pr-4 text-[13px] font-medium text-slate-800 outline-none transition-all placeholder:font-normal placeholder:text-slate-400 hover:border-slate-300/90 focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-500/10';
+
+  const iconClass =
+    'pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400';
+
+  const labelClass =
+    'mb-1.5 block text-[11px] font-semibold tracking-wide text-slate-600';
+
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-slate-900 text-slate-100 font-['Poppins']">
-      {/* Left Branding Panel */}
-      <div className="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 p-12 flex-col justify-between border-r border-slate-800 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_70%,rgba(99,102,241,0.15),transparent_50%)]" />
-        <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-lg shadow-lg shadow-indigo-500/30">
-              <img src={logo} className='rounded-xl' alt="" />
-            </div>
-            <span className="text-xl font-semibold tracking-tight text-white">LectCore</span>
+    <div className="relative min-h-screen bg-[#fbfbfc] font-['Poppins'] text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900 lg:grid lg:grid-cols-[0.88fr_1.12fr]">
+      {/* Soft ambient background accents */}
+      <div className="pointer-events-none fixed right-10 top-10 h-72 w-72 rounded-full bg-indigo-500/5 blur-3xl" />
+
+      {/* Left Brand Panel */}
+      <aside className="relative hidden overflow-hidden bg-[#101426] p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
+        <div className="pointer-events-none absolute -right-32 -top-32 h-[420px] w-[420px] rounded-full bg-indigo-500/20 blur-[120px]" />
+        <div className="pointer-events-none absolute -bottom-32 -left-32 h-[380px] w-[380px] rounded-full bg-indigo-400/10 blur-[120px]" />
+
+        <div className="relative z-10 flex items-center gap-3">
+          <img
+            src={logo}
+            alt="LectCore"
+            className="h-10 w-10 rounded-2xl border border-white/10 object-cover shadow-md"
+          />
+          <div>
+            <span className="block text-base font-semibold tracking-tight">
+              LectCore
+            </span>
+            <span className="block text-[10px] uppercase tracking-[0.2em] text-indigo-300/75">
+              Learning Workspace
+            </span>
           </div>
-          <h1 className="text-4xl font-semibold tracking-tight leading-tight mb-4 text-white">
-            {isCommunity ? 'Join the global community learning ecosystem.' : 'Join your university ecosystem today.'}
+        </div>
+
+        <div className="relative z-10 my-auto max-w-md py-12">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-indigo-400/20 bg-indigo-500/10 px-3.5 py-1.5 text-[11px] font-medium text-indigo-300">
+            <Ghost size={12} />
+            <span>Calm, connected spaces</span>
+          </div>
+
+          <h1 className="text-4xl font-semibold leading-[1.15] tracking-tight xl:text-[44px]">
+            Learning, made{' '}
+            <span className="text-indigo-400">simpler.</span>
           </h1>
-          <p className="text-slate-400 text-sm leading-relaxed">
-            {isCommunity 
-              ? 'Connect with independent tutors, take open courses, and study at your own pace from anywhere.'
-              : 'Create your verified student or faculty profile to get started with automated attendance and course materials.'}
+
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-400">
+            Organize course materials, assignments, announcements, and learning
+            cohorts in one clean interface.
           </p>
-        </div>
 
-        <div className="relative z-10 space-y-4 pt-8 border-t border-slate-800/80">
-          <div className="flex items-center gap-3 text-slate-300 text-xs">
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400"><ShieldCheck size={16} /></div>
-            <span>Secure account validation protocol</span>
-          </div>
-          <div className="flex items-center gap-3 text-slate-300 text-xs">
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400"><Zap size={16} /></div>
-            <span>Real-time notifications & updates</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Right Form Container */}
-      <div className="lg:col-span-7 flex items-center justify-center p-6 sm:p-12 bg-slate-50 text-slate-900">
-        <div className="w-full max-w-md p-8 rounded-3xl bg-white border border-slate-200/80 shadow-2xl shadow-slate-200/50">
-          <div className="lg:hidden flex items-center gap-2 mb-6">
-            <div className="w-10 h-10 rounded-lg text-white flex items-center justify-center font-bold text-sm">
-              <img src={logo} className='rounded-xl' alt="" />
+          <div className="mt-8 space-y-3 border-t border-white/10 pt-6 text-xs text-slate-300/90">
+            <div className="flex items-center gap-2.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
+              <span>Institutional courses and open community tracks</span>
             </div>
-            <span className="font-semibold text-slate-900">LectCore</span>
+            <div className="flex items-center gap-2.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
+              <span>Real-time updates and easy roster management</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-5 text-[11px] text-slate-500">
+          <span>© {new Date().getFullYear()} LectCore</span>
+          <span>Learn. Connect. Grow.</span>
+        </div>
+      </aside>
+
+      {/* Right Signup Column */}
+      <main className="relative z-10 flex min-h-screen items-center justify-center px-4 py-8 sm:px-8">
+        <div className="w-full max-w-[450px] space-y-4">
+          {/* Mobile Brand Strip */}
+          <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200/75 bg-white/90 px-4 py-2.5 shadow-2xs backdrop-blur-xl lg:hidden">
+            <img
+              src={logo}
+              alt="LectCore"
+              className="h-8 w-8 rounded-xl border border-slate-200/80 object-cover"
+            />
+            <span className="text-sm font-semibold tracking-tight text-slate-900">
+              LectCore
+            </span>
           </div>
 
-          <h2 className="text-2xl font-semibold tracking-tight mb-1 text-slate-900">Create Account</h2>
-          <p className="text-slate-500 text-sm mb-6">Select your role to register your profile.</p>
-
-          {/* Expanded Role Selector for Campus & Community */}
-          <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl mb-6 border border-slate-200/60">
-            <button
-              type="button"
-              onClick={() => { setRole('student'); setFormData({ ...formData, campusId: '' }); }}
-              className={`py-2 text-[11px] font-semibold rounded-xl transition-all cursor-pointer ${role === 'student' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-            >
-              Campus Student
-            </button>
-            <button
-              type="button"
-              onClick={() => { setRole('lecturer'); setFormData({ ...formData, campusId: '' }); }}
-              className={`py-2 text-[11px] font-semibold rounded-xl transition-all cursor-pointer ${role === 'lecturer' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-            >
-              Lecturer
-            </button>
-            <button
-              type="button"
-              onClick={() => { setRole('community_student'); setFormData({ ...formData, campusId: '' }); }}
-              className={`py-2 text-[11px] font-semibold rounded-xl transition-all cursor-pointer ${role === 'community_student' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-            >
-              Community Learner
-            </button>
-            <button
-              type="button"
-              onClick={() => { setRole('community_tutor'); setFormData({ ...formData, campusId: '' }); }}
-              className={`py-2 text-[11px] font-semibold rounded-xl transition-all cursor-pointer ${role === 'community_tutor' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-            >
-              Community Tutor
-            </button>
+          {/* Contained Header Card */}
+          <div className="rounded-3xl border border-slate-200/75 bg-white/95 px-5 py-4 shadow-[0_8px_28px_rgba(15,23,42,0.03)] backdrop-blur-xl sm:px-6 sm:py-5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-indigo-600">
+              Create account
+            </p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+              Join LectCore
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Pick your account role and enter your details to get started.
+            </p>
           </div>
 
-          {error && <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs">{error}</div>}
-
-          <form onSubmit={handleSignup} className="space-y-3.5">
-            {/* Institution field hidden or set automatically for community members */}
-            {!isCommunity && (
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Institution</label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
-                    <Building2 size={16} />
-                  </span>
-                  <select
-                    name="university"
-                    value={formData.university}
-                    onChange={handleChange}
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all appearance-none cursor-pointer"
-                  >
-                    <option value="Mountain Top University (MTU)">Mountain Top University (MTU)</option>
-                  </select>
-                  <span className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-slate-400">
-                    <ChevronDown size={16} />
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Full Name</label>
-              <div className="relative">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400"><User size={16} /></span>
-                <input type="text" name="name" required value={formData.name} onChange={handleChange} className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all" placeholder="Uzoma Solomon" />
-              </div>
+          {/* Contained Access Role Box */}
+          <div className="rounded-3xl border border-slate-200/75 bg-white/95 p-4 shadow-[0_8px_28px_rgba(15,23,42,0.03)] backdrop-blur-xl sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold tracking-wide text-slate-700">
+                Access role
+              </span>
+              {activeRole && (
+                <span className="rounded-full border border-indigo-100 bg-indigo-50/80 px-2.5 py-0.5 text-[10px] font-medium text-indigo-600">
+                  {activeRole.hint}
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-2">
+              {roles.map(({ value, label, icon: Icon }) => {
+                const active = role === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => handleRoleChange(value)}
+                    aria-pressed={active}
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-all ${
+                      active
+                        ? 'border-indigo-300/90 bg-indigo-50/85 text-indigo-700 shadow-2xs ring-3 ring-indigo-500/10'
+                        : 'border-slate-200/75 bg-slate-50/50 text-slate-600 hover:border-indigo-200/90 hover:bg-indigo-50/35'
+                    }`}
+                  >
+                    <div
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                        active
+                          ? 'bg-indigo-600 text-white'
+                          : 'border border-slate-200/70 bg-white text-slate-500'
+                      }`}
+                    >
+                      <Icon size={14} />
+                    </div>
+                    <span className="truncate text-[11px] font-semibold">
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Soft Frosted Form Card */}
+          <div className="rounded-[2rem] border border-slate-200/75 bg-white/95 p-5 shadow-[0_12px_36px_rgba(15,23,42,0.04)] backdrop-blur-xl sm:p-7">
+            {error && (
+              <div
+                role="alert"
+                className="mb-4 rounded-2xl border border-rose-200/80 bg-rose-50/90 px-4 py-3 text-xs font-medium text-rose-600"
+              >
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSignup} className="space-y-4">
               {!isCommunity && (
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                    {role === 'student' ? 'Matric ID' : 'Lecturer ID'}
-                  </label>
+                  <label className={labelClass}>Institution</label>
                   <div className="relative">
-                    <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400"><Hash size={16} /></span>
-                    <input
-                      type="text"
-                      name="campusId"
-                      required
-                      value={formData.campusId}
+                    <Building2 size={16} className={iconClass} />
+                    <select
+                      name="university"
+                      value={formData.university}
                       onChange={handleChange}
-                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all"
-                      placeholder={role === 'student' ? 'MAT/22/...' : 'LEC/00/...'}
+                      className={`${inputClass} cursor-pointer appearance-none pr-10`}
+                    >
+                      <option value="Mountain Top University (MTU)">
+                        Mountain Top University (MTU)
+                      </option>
+                    </select>
+                    <ChevronDown
+                      size={15}
+                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                     />
                   </div>
                 </div>
               )}
-              <div className={isCommunity ? 'col-span-2' : ''}>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Phone Number</label>
+
+              <div>
+                <label className={labelClass}>Full name</label>
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400"><Phone size={16} /></span>
-                  <input type="tel" name="phone" required value={formData.phone} onChange={handleChange} className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all" placeholder="080..." />
+                  <User size={16} className={iconClass} />
+                  <input
+                    type="text"
+                    name="name"
+                    required
+                    autoComplete="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    className={inputClass}
+                    placeholder="Your full name"
+                  />
                 </div>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Email Address</label>
-              <div className="relative">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400"><Mail size={16} /></span>
-                <input type="email" name="email" required value={formData.email} onChange={handleChange} className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all" placeholder={isCommunity ? "learner@gmail.com" : "user@mtu.edu.ng"} />
+              <div
+                className={`grid gap-3 ${
+                  isCommunity ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+                }`}
+              >
+                {!isCommunity && (
+                  <div className="min-w-0">
+                    <label className={labelClass}>
+                      {role === 'student' ? 'Matric ID' : 'Lecturer ID'}
+                    </label>
+                    <div className="relative">
+                      <Hash size={16} className={iconClass} />
+                      <input
+                        type="text"
+                        name="campusId"
+                        required
+                        value={formData.campusId}
+                        onChange={handleChange}
+                        className={inputClass}
+                        placeholder={
+                          role === 'student' ? 'MAT/22/...' : 'LEC/001'
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="min-w-0">
+                  <label className={labelClass}>Phone number</label>
+                  <div className="relative">
+                    <Phone size={16} className={iconClass} />
+                    <input
+                      type="tel"
+                      name="phone"
+                      required
+                      autoComplete="tel"
+                      value={formData.phone}
+                      onChange={handleChange}
+                      className={inputClass}
+                      placeholder="080..."
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Password</label>
-              <div className="relative">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400"><Lock size={16} /></span>
-                <input type="password" name="password" required value={formData.password} onChange={handleChange} className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all" placeholder="••••••••" />
+              <div>
+                <label className={labelClass}>Email address</label>
+                <div className="relative">
+                  <Mail size={16} className={iconClass} />
+                  <input
+                    type="email"
+                    name="email"
+                    required
+                    autoComplete="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    className={inputClass}
+                    placeholder="you@example.com"
+                  />
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Confirm Password</label>
-              <div className="relative">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400"><Lock size={16} /></span>
-                <input type="password" name="confirmPassword" required value={formData.confirmPassword} onChange={handleChange} className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all" placeholder="••••••••" />
+              <div>
+                <label className={labelClass}>Password</label>
+                <div className="relative">
+                  <Lock size={16} className={iconClass} />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    required
+                    autoComplete="new-password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    className={`${inputClass} pr-11`}
+                    placeholder="At least 8 characters"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={
+                      showPassword ? 'Hide password' : 'Show password'
+                    }
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-slate-400 transition-colors hover:text-slate-700"
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
               </div>
+
+              <div>
+                <label className={labelClass}>Confirm password</label>
+                <div className="relative">
+                  <Lock size={16} className={iconClass} />
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    name="confirmPassword"
+                    required
+                    autoComplete="new-password"
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                    className={`${inputClass} pr-11`}
+                    placeholder="Re-enter your password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={
+                      showConfirmPassword
+                        ? 'Hide confirm password'
+                        : 'Show confirm password'
+                    }
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-slate-400 transition-colors hover:text-slate-700"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff size={15} />
+                    ) : (
+                      <Eye size={15} />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-indigo-600 py-3.5 text-[13px] font-semibold text-white shadow-lg shadow-indigo-600/20 transition-all hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 size={17} className="animate-spin" />
+                    <span>Creating account...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Create account</span>
+                    <ArrowRight size={16} />
+                  </>
+                )}
+              </button>
+            </form>
+
+            <div className="mt-5 border-t border-slate-100 pt-5 text-center">
+              <p className="text-xs text-slate-500">
+                Already have an account?{' '}
+                <button
+                  type="button"
+                  onClick={() => navigate('/login')}
+                  className="cursor-pointer font-semibold text-indigo-600 transition-colors hover:text-indigo-700"
+                >
+                  Sign in
+                </button>
+              </p>
             </div>
+          </div>
 
-            <button type="submit" disabled={loading} className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm shadow-md shadow-indigo-600/20 transition-all mt-3 cursor-pointer flex items-center justify-center gap-2">
-              <span>{loading ? 'Creating account...' : 'Sign Up'}</span>
-              {!loading && <ArrowRight size={16} />}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-xs text-slate-500">
-            Already have an account?{' '}
-            <button onClick={() => navigate('/login')} className="text-indigo-600 font-semibold hover:underline cursor-pointer">Sign in</button>
+          <p className="pt-1 text-center text-[10px] text-slate-400">
+            © {new Date().getFullYear()} LectCore
           </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
