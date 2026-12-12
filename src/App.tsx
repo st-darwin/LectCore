@@ -161,7 +161,7 @@ const router = createBrowserRouter(
 
       {/* community student routes  */}
       <Route path= "/community_student" element={<ComStudentLayout/>} loader={ComStudentLoader}   >
-      
+         <Route />
         
       </Route>
     </>
