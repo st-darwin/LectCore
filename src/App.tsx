@@ -62,6 +62,7 @@ import ComTutorEditCourse from "./Sections/ComTutor/ComTutorEditCourse";
 import ComTutorAnnouncement , {Loader as ComTutorAnnouncementLoader} from "./Sections/ComTutor/ComTutorAnnouncement"
 import ComTutorStudents from "./Sections/ComTutor/ComTutorMyStudents";
 import ComTutorCbtManager from "./Sections/ComTutor/ComTutorCbtManager";
+import ComStudentLayout , {Loader as ComStudentLoader} from "./Sections/ComStudent/ComStudentLayout";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -154,7 +155,14 @@ const router = createBrowserRouter(
              <Route path="students" element={<ComTutorStudents />} />
              <Route path="cbt" element={<ComTutorCbtManager/>} />
 
+
           <Route  path= "submissions/:assignmentId" element={<ComTutorSubmissionView />} />  
+      </Route>
+
+      {/* community student routes  */}
+      <Route path= "/community_student" element={<ComStudentLayout/>} loader={ComStudentLoader}   >
+      
+        
       </Route>
     </>
   ),
