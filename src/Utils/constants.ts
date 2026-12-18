@@ -127,6 +127,75 @@ export const StudentNavItems = [
   }
 ];
 
+export const ComStudentNavItems = [
+  {
+    label: 'Dashboard',
+    path: '/community_student',
+    icon: LayoutDashboard,
+  },
+  {
+    label: 'Courses',
+    path: '/community_student/courses',
+    icon: BookOpen,
+  },
+  {
+    label: 'CBT Portal',
+    path: '/community_student/cbt',
+    icon: FileQuestion,
+  },
+  {
+    label: 'Flashcards',
+    path: '/community_student/flashcards',
+    icon: Layers,
+  },
+  {
+    label: "Timetables",
+    path: "/community_student/timetable",
+    icon: Calendar1Icon
+  },
+  {
+    label: "Pomodoro Timer",
+    path: "/community_student/pomodoro-timer",
+    icon: TimerIcon
+  },
+  {
+    label: 'Assignments',
+    path: '/community_student/assignments',
+    icon: FileText,
+  },
+  {
+    label: 'Announcements',
+    path: '/community_student/announcements',
+    icon: Megaphone,
+  },
+  {
+    label: "Real time Sync",
+    path: "/community_student/real-time-sync",
+    icon: Activity
+  },
+  {
+    label: "Chat",
+    path: "/community_student/chat",
+    icon: MessagesSquare
+  },
+  {
+    label: "Grades",
+    path: "/community_student/grades",
+    icon: GraduationCap,
+  },
+  {
+    label: "Notifications",
+    path: "/community_student/notifications",
+    icon: BellOff,
+  },
+  {
+    label: "Settings",
+    path: "/community_student/settings",
+    icon: Settings2Icon
+  }
+
+]
+
 export const AdminNavItems = [
   {
     label: 'Dashboard',

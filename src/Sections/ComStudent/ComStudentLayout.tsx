@@ -1,6 +1,7 @@
 import { Outlet, redirect, useNavigation } from 'react-router-dom';
 import { auth } from '../../appwrite/Auth';
-import ComTutorNav from '../../Components/ComTutorNav';
+
+import ComStudentNav from '../../Components/ComStudentNav';
 
 export const Loader = async () => {
   try {
@@ -20,17 +21,17 @@ export const Loader = async () => {
       case 'lecturer':
         return redirect('/lecturer');
 
-      case 'community_lecturer':
-        return redirect('/community_lecturer');
-
       case 'community_tutor':
+        return redirect('/community_tutor');
+
+      case 'community_student':
         return user;
 
       default:
         return redirect('/login');
     }
   } catch (error) {
-    console.error('Community Tutor authentication error:', error);
+    console.error('Community Student authentication error:', error);
     return redirect('/login');
   }
 };
@@ -41,7 +42,7 @@ const ComStudentLayout = () => {
 
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-gradient-to-br from-slate-50 via-violet-50/20 to-slate-100 font-['Poppins'] lg:flex-row">
-      <ComTutorNav />
+      <ComStudentNav />
 
       <main className="min-w-0 flex-1 pt-24 sm:pt-28 lg:pl-80 lg:pt-4">
         <div className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6 lg:px-8">
