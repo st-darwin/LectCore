@@ -63,6 +63,8 @@ import ComTutorAnnouncement , {Loader as ComTutorAnnouncementLoader} from "./Sec
 import ComTutorStudents from "./Sections/ComTutor/ComTutorMyStudents";
 import ComTutorCbtManager from "./Sections/ComTutor/ComTutorCbtManager";
 import ComStudentLayout , {Loader as ComStudentLoader} from "./Sections/ComStudent/ComStudentLayout";
+import ComTutorCourseDiscussions from "./Sections/ComTutor/ComTutorCourseDiscussions";
+
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -141,6 +143,8 @@ const router = createBrowserRouter(
       <Route  path="/community_tutor" element={<ComTutorLayout />} loader={ComTutorLoader}>
         <Route index element={<ComTutorDashboard/>} loader={ComTutorDashboardLoader} />
          <Route path="courses" element={<ComTutorCourseView />} />
+         <Route path="courses/:courseId/discussions" element={<ComTutorCourseDiscussions />} />
+         <Route path="courses/:courseId/discussions"  />
           <Route path="courses/create" element={<ComTutorCreateCourse />} />
            <Route path="courses/edit/:id" element={<ComTutorEditCourse />} />
           <Route path="courses/:id" element={<ComTutorCourseDetail />} />
@@ -151,6 +155,7 @@ const router = createBrowserRouter(
             <Route path="timetable" element={<LecturerTimetable />} />
              <Route path="analysis" element={<ViewAnalytics/>}/>
              <Route path="chat" element={<Chat/>} />
+
              <Route path="settings" element={<StudentSettings/>} />
              <Route path="students" element={<ComTutorStudents />} />
              <Route path="cbt" element={<ComTutorCbtManager/>} />
