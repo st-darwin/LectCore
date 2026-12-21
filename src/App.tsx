@@ -67,10 +67,11 @@ import ComTutorCourseDiscussions from "./Sections/ComTutor/ComTutorCourseDiscuss
 import ComStudentDashboard from "./Sections/ComStudent/ComStudentDashboard";
 import ComStudentCourseView from "./Sections/ComStudent/ComStudentCourseView";
 import ComStudentCourseBrowse from "./Sections/ComStudent/ComStudentCourseBrowse";
-import ComStudentCourseDetail from "./Sections/ComStudent/StudentCourseDetail";
+import ComStudentCourseDetail from "./Sections/ComStudent/ComStudentCourseDetail";
 import ComStudentAnnouncement from "./Sections/ComStudent/ComStudentAnnoucement";
 import ComStudentAssignmentView from "./Sections/ComStudent/ComStudentAssignmentsView";
 import ComStudentAssignmentSubmit from "./Sections/ComStudent/ComStudentAssignmentSubmit";
+import ComStudentCBT from "./Sections/ComStudent/ComStudentCBT";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -183,6 +184,14 @@ const router = createBrowserRouter(
          <Route path="settings" element={<StudentSettings/>} />
          <Route path="assignments" element={<ComStudentAssignmentView/>} />
          <Route path="assignment/:assignmentId" element={<ComStudentAssignmentSubmit/>} />
+         <Route path="notifications" element={<NotifcationView />} />
+         <Route path="pomodoro-timer" element={<PomodoroTimer/>} />
+         <Route path="courses/:courseId/discussions" element={<CourseDiscussions />} />
+         <Route path="notes/:courseId" element={<StudyNotes />} />
+         <Route path="cbt" element={<ComStudentCBT />} />
+          <Route path="real-time-sync" element={<Log/>} />
+          <Route path="grades" element={<ViewGrades/>} />
+
 
         
       </Route>

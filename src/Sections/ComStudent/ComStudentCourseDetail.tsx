@@ -425,7 +425,7 @@ const ComStudentCourseDetail = () => {
             {isEnrolled && (
               <>
                 <button
-                  onClick={() => navigate(`/student/notes/${courseId}`)}
+                  onClick={() => navigate(`/community_student/notes/${courseId}`)}
                   className="flex-1 sm:flex-none px-4 py-3 rounded-xl sm:rounded-2xl bg-white hover:bg-slate-50 text-indigo-700 border border-indigo-200 text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                 >
                   <Bookmark size={15} className="text-indigo-600 shrink-0" />
@@ -434,7 +434,7 @@ const ComStudentCourseDetail = () => {
 
                 <button
                   onClick={() =>
-                    navigate(`/student/courses/${courseId}/discussions`)
+                    navigate(`/community_student/courses/${courseId}/discussions`)
                   }
                   className="flex-1 sm:flex-none px-4 py-3 rounded-xl sm:rounded-2xl bg-white hover:bg-slate-50 text-indigo-700 border border-indigo-200 text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                 >
