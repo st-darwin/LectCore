@@ -68,7 +68,9 @@ import ComStudentDashboard from "./Sections/ComStudent/ComStudentDashboard";
 import ComStudentCourseView from "./Sections/ComStudent/ComStudentCourseView";
 import ComStudentCourseBrowse from "./Sections/ComStudent/ComStudentCourseBrowse";
 import ComStudentCourseDetail from "./Sections/ComStudent/StudentCourseDetail";
-
+import ComStudentAnnouncement from "./Sections/ComStudent/ComStudentAnnoucement";
+import ComStudentAssignmentView from "./Sections/ComStudent/ComStudentAssignmentsView";
+import ComStudentAssignmentSubmit from "./Sections/ComStudent/ComStudentAssignmentSubmit";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -174,6 +176,14 @@ const router = createBrowserRouter(
          <Route path="courses" element={<ComStudentCourseView/>} />
          <Route  path="courses/browse" element={<ComStudentCourseBrowse/>} />
          <Route path="courses/:courseId" element={<ComStudentCourseDetail/>} />
+         <Route path="announcements" element={<ComStudentAnnouncement/>} />
+         <Route path="flashcards" element={<Flashcards/>} />
+         <Route path="timetable" element={<StudentTimetable />} />
+         <Route path="chat" element={<Chat/>} />
+         <Route path="settings" element={<StudentSettings/>} />
+         <Route path="assignments" element={<ComStudentAssignmentView/>} />
+         <Route path="assignment/:assignmentId" element={<ComStudentAssignmentSubmit/>} />
+
         
       </Route>
     </>
