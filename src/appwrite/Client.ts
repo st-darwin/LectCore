@@ -1,4 +1,4 @@
-import { Client, Account, Databases, Storage } from 'appwrite';
+import { Client, Account, Databases, Storage, Functions  } from 'appwrite';
 
 
 export const appwriteConfig = {
@@ -28,6 +28,8 @@ export const appwriteConfig = {
   questionsId:import.meta.env.VITE_APPWRITE_QUESTIONS_ID,
   cbtTestId:import.meta.env.VITE_APPWRITE_CBT_TEST_ID,
   cbtResultId:import.meta.env.VITE_APPWRITE_CBT_RESULT_ID,
+  liveClassesId:import.meta.env.VITE_APPWRITE_LIVE_CLASSES_ID,
+  livekitTokenFunctionId:import.meta.env.VITE_APPWRITE_LIVEKIT_TOKEN_FUNCTION_ID,
 
 
   
@@ -42,3 +44,4 @@ export const client = new Client()
 export const account = new Account(client);
 export const databases = new Databases(client);
 export const storage = new Storage(client);
+export const functions = new Functions(client);

@@ -72,6 +72,8 @@ import ComStudentAnnouncement from "./Sections/ComStudent/ComStudentAnnoucement"
 import ComStudentAssignmentView from "./Sections/ComStudent/ComStudentAssignmentsView";
 import ComStudentAssignmentSubmit from "./Sections/ComStudent/ComStudentAssignmentSubmit";
 import ComStudentCBT from "./Sections/ComStudent/ComStudentCBT";
+import LecturerLiveClassSection from "./Components/LecturerLiveClassSection";
+import StudentLiveClassBanner from "./Components/StudentLiveClassBanner";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -120,6 +122,7 @@ const router = createBrowserRouter(
         <Route path="flashcards" element={<Flashcards/>} />
         <Route path="timetable" element={<LecturerTimetable />} />
         <Route path="cbt" element={<LecturerCBTManager />} />
+        <Route path="live-class" element={<LecturerLiveClassSection />} />
         
 
       </Route>
@@ -144,6 +147,8 @@ const router = createBrowserRouter(
          <Route path="notes/:courseId" element={<StudyNotes />} />
          <Route path="cbt" element={<StudentCBT />} />
          <Route path="courses/:courseId/discussions" element={<CourseDiscussions />} />
+         <Route path="live-class" element={<StudentLiveClassBanner/>} />
+       
       </Route>
 
         {/* Community Tutor Routes */}

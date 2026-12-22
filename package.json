@@ -12,10 +12,13 @@
   "dependencies": {
     "@google/genai": "^2.30.0",
     "@google/generative-ai": "^0.24.1",
+    "@livekit/components-react": "^2.9.26",
+    "@livekit/components-styles": "^1.2.0",
     "@tailwindcss/vite": "^4.3.3",
     "appwrite": "^27.0.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
+    "livekit-client": "^2.26.3",
     "lucide-react": "^1.45.0",
     "openai": "^7.39.0",
     "react": "^19.2.8",

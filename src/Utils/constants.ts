@@ -1,4 +1,4 @@
-import { LayoutDashboard, BookOpen, Users, FileText, ShieldAlert, Settings, Megaphone, Activity, MessagesSquare, Settings2Icon, GraduationCap, ChartAreaIcon, BellOff, Layers, TimerIcon, Calendar1Icon, FileQuestion } from 'lucide-react';
+import { LayoutDashboard, BookOpen, Users, FileText, ShieldAlert, Settings, Megaphone, Activity, MessagesSquare, Settings2Icon, GraduationCap, ChartAreaIcon, BellOff, Layers, TimerIcon, Calendar1Icon, FileQuestion, Radio } from 'lucide-react';
 
 // nav items for the lecturer
 export const LecturerNavItems = [
@@ -21,6 +21,11 @@ export const LecturerNavItems = [
     label: 'CBT Manager',
     path: '/lecturer/cbt',
     icon: FileQuestion,
+  },
+  {
+    label : "Start a class",
+    path: '/lecturer/live-class',
+    icon: Radio,
   },
   {
     label: 'Flashcards',
@@ -74,6 +79,11 @@ export const StudentNavItems = [
     label: 'CBT Portal',
     path: '/student/cbt',
     icon: FileQuestion,
+  },
+  {
+    label: 'Join a live Class',
+    path: '/student/live-class',
+    icon: Radio,
   },
   {
     label: 'Flashcards',
