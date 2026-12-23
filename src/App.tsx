@@ -171,6 +171,7 @@ const router = createBrowserRouter(
              <Route path="settings" element={<StudentSettings/>} />
              <Route path="students" element={<ComTutorStudents />} />
              <Route path="cbt" element={<ComTutorCbtManager/>} />
+             <Route path="live-class" element={<LecturerLiveClassSection />} />
 
 
           <Route  path= "submissions/:assignmentId" element={<ComTutorSubmissionView />} />  
@@ -196,6 +197,7 @@ const router = createBrowserRouter(
          <Route path="cbt" element={<ComStudentCBT />} />
           <Route path="real-time-sync" element={<Log/>} />
           <Route path="grades" element={<ViewGrades/>} />
+          <Route path="live-class" element={<StudentLiveClassBanner/>} />
 
 
         

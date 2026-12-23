@@ -153,6 +153,11 @@ export const ComStudentNavItems = [
     path: '/community_student/cbt',
     icon: FileQuestion,
   },
+   {
+    label: 'Join a live Class',
+    path: '/community_student/live-class',
+    icon: Radio,
+  },
   {
     label: 'Flashcards',
     path: '/community_student/flashcards',
@@ -268,6 +273,11 @@ export const ComTutorNavItems = [
     label: 'CBT Manager',
     path: '/community_tutor/cbt',
     icon: FileQuestion,
+  },
+   {
+    label: 'Start a Class',
+    path: '/community_tutor/live-class',
+    icon: Radio,
   },
     {
     label: 'Flashcards',
