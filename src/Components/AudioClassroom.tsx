@@ -34,7 +34,7 @@ import {
   Crown,
   ShieldCheck,
   Headphones,
-  Radio,
+
 } from 'lucide-react';
 
 import type { LiveClassSession } from '../services/livekitClass';

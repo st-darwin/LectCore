@@ -6,7 +6,7 @@ export interface DiscussionPost {
   courseId: string;
   userId: string;
   authorName: string;
-  role: 'student' | 'lecturer';
+  role: 'student' | 'lecturer' | 'community_student'| 'community_tutor' | 'admin';
   title: string;
   content: string;
   $createdAt?: string;

@@ -212,7 +212,7 @@ export default function ComTutorCourseDiscussions() {
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-7 w-7 animate-spin text-indigo-600 sm:h-8 sm:w-8" />
           <p className="text-xs font-semibold tracking-wide text-slate-400">
-            Loading cohort discussions...
+            Loading course discussions...
           </p>
         </div>
       </div>
@@ -250,10 +250,10 @@ export default function ComTutorCourseDiscussions() {
           </div>
           <div className="min-w-0">
             <h1 className="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-2xl">
-              Cohort Q&amp;A &amp; Tutor Hub
+              Course Q&amp;A &amp; Tutor Hub
             </h1>
             <p className="line-clamp-1 text-[11px] font-medium text-slate-500 sm:line-clamp-none sm:text-xs">
-              Answer learner questions, share cohort updates, and moderate course threads.
+              Answer learner questions, share course updates, and moderate course threads.
             </p>
           </div>
         </div>
@@ -266,7 +266,7 @@ export default function ComTutorCourseDiscussions() {
             <Plus size={15} />
           </div>
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-            Start Cohort Update or Topic
+            Start Course Update or Topic
           </h2>
         </div>
 
@@ -280,7 +280,7 @@ export default function ComTutorCourseDiscussions() {
             required
           />
           <textarea
-            placeholder="Share a cohort update, recap, or discussion prompt for your learners..."
+            placeholder="Share a course update, recap, or discussion prompt for your learners..."
             value={content}
             onChange={(e) => setContent(e.target.value)}
             rows={3}
@@ -312,7 +312,7 @@ export default function ComTutorCourseDiscussions() {
                 Learner &amp; Tutor Discussions
               </h2>
               <p className="text-[10px] text-slate-400 sm:text-[11px]">
-                All cohort threads and learner questions
+                All course threads and learner questions
               </p>
             </div>
           </div>
