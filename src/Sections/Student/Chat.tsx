@@ -65,8 +65,9 @@ export interface AppUser {
   userId: string;
   name: string;
   email: string;
-  role: 'student' | 'lecturer' | 'admin';
+  role: string;
   campusId: string;
+  university?: string;
   avatarUrl?: string;
   lastSeen?: string;
 }
@@ -141,8 +142,54 @@ function VoiceMessagePlayer({ fileUrl, isMe }: { fileUrl: string; isMe: boolean 
   );
 }
 
+const normalizeRole = (role?: string) => (role || '').trim().toLowerCase();
+
+const isCommunityRole = (role?: string) =>
+  ['community_student', 'community_tutor'].includes(normalizeRole(role));
+
+const getProfileAuthId = (profile: AppUser) => profile.userId || profile.$id;
+
+const deduplicateProfiles = (profiles: AppUser[]) => {
+  const uniqueProfiles = new Map<string, AppUser>();
+
+  profiles.forEach(profile => {
+    const authId = getProfileAuthId(profile);
+    if (!authId) return;
+
+    const existing = uniqueProfiles.get(authId);
+
+    // Prefer the profile document with the more complete account details.
+    if (!existing) {
+      uniqueProfiles.set(authId, profile);
+      return;
+    }
+
+    const existingScore = [
+      existing.role,
+      existing.name,
+      existing.university,
+      existing.avatarUrl
+    ].filter(Boolean).length;
+
+    const incomingScore = [
+      profile.role,
+      profile.name,
+      profile.university,
+      profile.avatarUrl
+    ].filter(Boolean).length;
+
+    if (incomingScore > existingScore) {
+      uniqueProfiles.set(authId, profile);
+    }
+  });
+
+  return Array.from(uniqueProfiles.values());
+};
+
 export default function Chat() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [currentAccountType, setCurrentAccountType] = useState<'institution' | 'community' | null>(null);
+  const [currentUniversity, setCurrentUniversity] = useState('');
   const [threads, setThreads] = useState<Thread[]>([]);
   const [activeThread, setActiveThread] = useState<Thread | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -155,6 +202,9 @@ export default function Chat() {
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
    
   const [sidebarTab, setSidebarTab] = useState<'chats' | 'lecturers' | 'students'>('chats');
+  const [directoryScope, setDirectoryScope] = useState<'institution' | 'community'>('institution');
+  const [isLoadingDirectory, setIsLoadingDirectory] = useState(true);
+  const [directoryError, setDirectoryError] = useState('');
   const [sidebarSearchQuery, setSidebarSearchQuery] = useState('');
   const [directorySearchQuery, setDirectorySearchQuery] = useState('');
 
@@ -213,6 +263,8 @@ export default function Chat() {
   const initChatData = async (isManualRefresh = false) => {
     if (isManualRefresh) {
       setIsRefreshing(true);
+      setIsLoadingDirectory(true);
+      setDirectoryError('');
     } else {
       setIsLoadingThreads(true);
     }
@@ -249,7 +301,44 @@ export default function Chat() {
       );
 
       setThreads(fetchedThreads);
-      setAllUsers(usersRes.documents as unknown as AppUser[]);
+      const profiles = deduplicateProfiles(usersRes.documents as unknown as AppUser[]);
+      setAllUsers(profiles);
+
+      // The authenticated account's profile is the source of truth for
+      // whether this user belongs to an institution or the community.
+      let ownProfile = profiles.find(
+        profile => profile.userId === user.$id || profile.$id === user.$id
+      );
+
+      // The directory list is paginated at 100 profiles. If the authenticated
+      // user's profile is not in that page, resolve it directly by userId.
+      if (!ownProfile) {
+        try {
+          const ownProfileResponse = await databases.listDocuments(
+            appwriteConfig.databaseId,
+            appwriteConfig.userCollectionId,
+            [Query.equal('userId', user.$id), Query.limit(1)]
+          );
+
+          ownProfile = ownProfileResponse.documents[0] as unknown as AppUser | undefined;
+        } catch (profileLookupError) {
+          console.warn('Could not load the authenticated user profile:', profileLookupError);
+        }
+      }
+
+      const ownRole = normalizeRole(ownProfile?.role);
+      setCurrentAccountType(
+        ownRole
+          ? (isCommunityRole(ownRole) ? 'community' : 'institution')
+          : null
+      );
+      setCurrentUniversity(ownProfile?.university?.trim() || '');
+
+      if (!ownProfile || !ownRole) {
+        setDirectoryError('Unable to determine your account type. Please check your user profile and refresh.');
+      } else {
+        setDirectoryError('');
+      }
 
       const counts: Record<string, number> = {};
       unreadRes.documents.forEach((doc: any) => {
@@ -261,8 +350,10 @@ export default function Chat() {
       setUnreadCounts(counts);
     } catch (error) {
       console.error('Failed to initialize chat data:', error);
+      setDirectoryError('Unable to load users. Please refresh and try again.');
     } finally {
       setIsLoadingThreads(false);
+      setIsLoadingDirectory(false);
       setIsRefreshing(false);
     }
   };
@@ -381,6 +472,35 @@ export default function Chat() {
     initChatData();
   }, []);
 
+  const syncThreadPreviewAfterDelete = async (threadId: string) => {
+    try {
+      const remaining = await databases.listDocuments(
+        appwriteConfig.databaseId,
+        appwriteConfig.messagesId,
+        [Query.equal('threadId', threadId), Query.orderDesc('$createdAt'), Query.limit(1)]
+      );
+      const latestMessage = remaining.documents[0] as unknown as Message | undefined;
+      const update: Record<string, string> = {
+        lastMessage: latestMessage
+          ? (latestMessage.messageText || (latestMessage.fileUrl ? 'Attachment' : ''))
+          : ''
+      };
+      if (latestMessage) update.lastMessageAt = latestMessage.$createdAt;
+
+      const updatedDoc = await databases.updateDocument(
+        appwriteConfig.databaseId,
+        appwriteConfig.threadsId,
+        threadId,
+        update
+      );
+      const updatedThread = updatedDoc as unknown as Thread;
+      setThreads(prev => prev.map(thread => thread.$id === threadId ? updatedThread : thread));
+      if (activeThreadRef.current?.$id === threadId) setActiveThread(updatedThread);
+    } catch (error) {
+      console.error('Failed to update chat preview after deleting message:', error);
+    }
+  };
+
   useEffect(() => {
     if (!currentUserId) return;
     
@@ -403,7 +523,30 @@ export default function Chat() {
 
       if (response.events.some(e => e.includes(`.collections.${appwriteConfig.userCollectionId}.documents`))) {
         const updatedUser = response.payload as unknown as AppUser;
-        setAllUsers(prev => prev.map(u => (u.$id === updatedUser.$id || u.userId === updatedUser.userId) ? updatedUser : u));
+
+        setAllUsers(prev => deduplicateProfiles([
+          ...prev.filter(user =>
+            user.$id !== updatedUser.$id &&
+            user.userId !== updatedUser.userId &&
+            getProfileAuthId(user) !== getProfileAuthId(updatedUser)
+          ),
+          updatedUser
+        ]));
+
+        if (updatedUser.userId === currentUserId || updatedUser.$id === currentUserId) {
+          const updatedRole = normalizeRole(updatedUser.role);
+          setCurrentAccountType(
+            updatedRole
+              ? (isCommunityRole(updatedRole) ? 'community' : 'institution')
+              : null
+          );
+          setCurrentUniversity(updatedUser.university?.trim() || '');
+          setDirectoryError(
+            updatedRole
+              ? ''
+              : 'Unable to determine your account type. Please check your user profile and refresh.'
+          );
+        }
         return;
       }
 
@@ -508,6 +651,7 @@ export default function Chat() {
 
       if (response.events.some(e => e.includes('.delete'))) {
         setMessages(prev => prev.filter(m => m.$id !== payload.$id));
+        if (payload.threadId) void syncThreadPreviewAfterDelete(payload.threadId);
       }
     });
 
@@ -1025,22 +1169,27 @@ export default function Chat() {
 
   const handleDeleteMessage = async (messageId: string) => {
     setActiveMessageMenuId(null);
+    const messageToDelete = messages.find(message => message.$id === messageId);
+    const threadId = messageToDelete?.threadId || activeThread?.$id;
     try {
       await databases.deleteDocument(
         appwriteConfig.databaseId,
         appwriteConfig.messagesId,
         messageId
       );
-      setMessages(prev => prev.filter(m => m.$id !== messageId));
+      setMessages(prev => prev.filter(message => message.$id !== messageId));
       if (activeThread?.pinnedMessageId === messageId) {
-        await databases.updateDocument(
+        const updatedDoc = await databases.updateDocument(
           appwriteConfig.databaseId,
           appwriteConfig.threadsId,
           activeThread.$id,
           { pinnedMessageId: '' }
         );
-        setActiveThread(prev => prev ? { ...prev, pinnedMessageId: '' } : null);
+        const updatedThread = updatedDoc as unknown as Thread;
+        setActiveThread(updatedThread);
+        setThreads(prev => prev.map(thread => thread.$id === updatedThread.$id ? updatedThread : thread));
       }
+      if (threadId) await syncThreadPreviewAfterDelete(threadId);
     } catch (error) {
       console.error('Failed to delete message:', error);
     }
@@ -1081,11 +1230,11 @@ export default function Chat() {
 
   const renderRoleBadge = (role?: string) => {
     const normalizedRole = role?.toLowerCase() || 'student';
-    if (normalizedRole === 'lecturer') {
+    if (normalizedRole === 'lecturer' || normalizedRole === 'community_tutor') {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-purple-50 text-purple-600 border border-purple-100 shrink-0">
           <GraduationCap className="w-3 h-3" />
-          Lecturer
+          {normalizedRole === 'community_tutor' ? 'Community Tutor' : 'Lecturer'}
         </span>
       );
     } else if (normalizedRole === 'group') {
@@ -1118,19 +1267,59 @@ export default function Chat() {
       (thread.courseCode && thread.courseCode.toLowerCase().includes(sidebarSearchQuery.toLowerCase()));
   });
 
-  const filteredLecturers = allUsers.filter(u => 
-    u.role === 'lecturer' && 
-    u.userId !== currentUserId &&
-    u.$id !== currentUserId &&
-    u.name?.toLowerCase().includes(directorySearchQuery.toLowerCase())
+  const normalizeInstitution = (value?: string) => (value || '').trim().toLowerCase();
+  const currentInstitutionKey = normalizeInstitution(currentUniversity);
+
+  const isSameInstitution = (user: AppUser) => {
+    const userInstitution = normalizeInstitution(user.university);
+    return Boolean(
+      currentInstitutionKey &&
+      userInstitution &&
+      userInstitution === currentInstitutionKey
+    );
+  };
+
+  const isExcludedCurrentUser = (user: AppUser) =>
+    user.userId === currentUserId || user.$id === currentUserId;
+
+  const isLecturer = (user: AppUser) =>
+    ['lecturer', 'community_tutor'].includes(normalizeRole(user.role));
+
+  const isStudent = (user: AppUser) =>
+    ['student', 'community_student'].includes(normalizeRole(user.role));
+
+  const matchesDirectoryScope = (user: AppUser) => {
+    // Community accounts discover everyone in the selected role category.
+    if (currentAccountType === 'community') return true;
+
+    // Do not show potentially incorrect results until the own profile is known.
+    if (currentAccountType !== 'institution') return false;
+
+    const userIsCommunity = isCommunityRole(user.role);
+    const userIsInSameInstitution = isSameInstitution(user);
+
+    if (directoryScope === 'institution') {
+      // My Institution contains only institution-affiliated users from
+      // the same university, not community accounts.
+      return !userIsCommunity && userIsInSameInstitution;
+    }
+
+    // Community contains community accounts and users from other institutions.
+    return userIsCommunity || !userIsInSameInstitution;
+  };
+
+  const matchesDirectorySearch = (user: AppUser) =>
+    (user.name || '').toLowerCase().includes(directorySearchQuery.trim().toLowerCase());
+
+  const discoverableUsers = deduplicateProfiles(allUsers).filter(user =>
+    !isExcludedCurrentUser(user) &&
+    matchesDirectoryScope(user) &&
+    matchesDirectorySearch(user)
   );
 
-  const filteredStudents = allUsers.filter(u => 
-    (u.role === 'student' || !u.role) && 
-    u.userId !== currentUserId &&
-    u.$id !== currentUserId &&
-    u.name?.toLowerCase().includes(directorySearchQuery.toLowerCase())
-  );
+  const filteredLecturers = discoverableUsers.filter(isLecturer);
+  const filteredStudents = discoverableUsers.filter(isStudent);
+  const showInstitutionScopes = currentAccountType === 'institution';
 
   const pinnedMessage = activeThread?.pinnedMessageId ? messages.find(m => m.$id === activeThread.pinnedMessageId) : null;
 
@@ -1173,6 +1362,27 @@ export default function Chat() {
               <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-indigo-500' : ''}`} />
             </button>
           </div>
+
+          {sidebarTab !== 'chats' && showInstitutionScopes && (
+            <div className="px-3 pt-2.5 pb-2 border-b border-slate-100 bg-white shrink-0">
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1">
+                {(['institution', 'community'] as const).map(scope => (
+                  <button
+                    key={scope}
+                    type="button"
+                    onClick={() => setDirectoryScope(scope)}
+                    className={`rounded-lg px-2 py-2 text-[11px] font-medium transition-all capitalize ${
+                      directoryScope === scope
+                        ? 'bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200/70'
+                        : 'text-slate-500 hover:text-slate-700'
+                    }`}
+                  >
+                    {scope === 'institution' ? 'My Institution' : 'Community'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="p-2.5 sm:p-3 border-b border-slate-100 bg-white/40 shrink-0 space-y-2">
             <div className="relative">
@@ -1280,7 +1490,7 @@ export default function Chat() {
                         </div>
                         <div className="flex items-center justify-between">
                           <p className={`text-xs truncate font-normal ${unreadCount > 0 ? 'font-medium text-slate-800' : 'text-slate-400'}`}>
-                            {thread.lastMessage || 'Started a conversation'}
+                            {thread.lastMessage || 'No messages yet'}
                           </p>
                           {unreadCount > 0 && (
                             <span className="ml-2 bg-indigo-500 text-white text-[10px] font-semibold px-1.5 py-0.2 rounded-full shrink-0 min-w-4 text-center">
@@ -1293,18 +1503,35 @@ export default function Chat() {
                   );
                 })
               )
+            ) : isLoadingDirectory ? (
+              <div className="py-20 flex flex-col items-center justify-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
+                <p className="text-xs text-slate-400">Loading {sidebarTab}...</p>
+              </div>
+            ) : directoryError ? (
+              <div className="py-16 px-5 text-center space-y-2">
+                <p className="text-xs text-rose-500">{directoryError}</p>
+                <button onClick={() => initChatData(true)} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">Try again</button>
+              </div>
             ) : (
               (sidebarTab === 'lecturers' ? filteredLecturers : filteredStudents).length === 0 ? (
                 <div className="py-20 text-center px-4 space-y-1">
                   <Users className="w-7 h-7 text-slate-300 mx-auto stroke-1" />
                   <p className="text-xs font-medium text-slate-600">No {sidebarTab} found</p>
+                  <p className="text-[11px] text-slate-400">
+                    {currentAccountType === 'community'
+                      ? `There are no discoverable ${sidebarTab} at the moment.`
+                      : directoryScope === 'institution'
+                        ? 'No matching users from your institution.'
+                        : 'No users from other institutions or the community found.'}
+                  </p>
                 </div>
               ) : (
                 (sidebarTab === 'lecturers' ? filteredLecturers : filteredStudents).map((userObj) => {
                   const presence = formatPresence(userObj.lastSeen);
                   return (
                     <button
-                      key={userObj.$id}
+                      key={getProfileAuthId(userObj)}
                       onClick={() => handleSelectUser(userObj)}
                       className="w-full p-3 text-left transition-all hover:bg-indigo-50/30 flex items-center justify-between gap-3 cursor-pointer group"
                     >
@@ -1314,7 +1541,7 @@ export default function Chat() {
                             {userObj.avatarUrl ? (
                               <img src={userObj.avatarUrl} alt={userObj.name} className="w-full h-full object-cover" />
                             ) : (
-                              userObj.role === 'lecturer' ? <GraduationCap className="w-3.5 h-3.5 text-indigo-500" /> : <User className="w-3.5 h-3.5 text-slate-500" />
+                              isLecturer(userObj) ? <GraduationCap className="w-3.5 h-3.5 text-indigo-500" /> : <User className="w-3.5 h-3.5 text-slate-500" />
                             )}
                           </div>
                           <span className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border-2 border-white ${
@@ -1462,7 +1689,7 @@ export default function Chat() {
                   messages.map((msg) => {
                     const isMe = msg.senderId === currentUserId;
                     const repliedMsg = messages.find(m => m.$id === msg.replyToId);
-                    const isImage = msg.fileUrl && /\.(jpg|jpeg|png|gif|webp)$/i.test(msg.fileUrl);
+                    const isImage = msg.fileUrl && /\\.(jpg|jpeg|png|gif|webp)$/i.test(msg.fileUrl);
                     const isVoiceNote = msg.messageText === 'Voice Note' || (msg.fileUrl && (msg.fileUrl.includes('.webm') || msg.fileUrl.includes('.ogg') || msg.fileUrl.includes('audio')));
                     const senderUser = allUsers.find(u => u.userId === msg.senderId || u.$id === msg.senderId);
                     const isPinned = activeThread?.pinnedMessageId === msg.$id;
@@ -1976,3 +2203,5 @@ export default function Chat() {
     </div>
   );
 }
+
+
