@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -13,7 +14,12 @@ import {
   Check,
 } from 'lucide-react';
 import AdminHeader from '../../Components/AdminHeader';
-import { account, databases, storage, appwriteConfig } from '../../appwrite/Client';
+import {
+  account,
+  databases,
+  storage,
+  appwriteConfig,
+} from '../../appwrite/Client';
 import { Query, ID } from 'appwrite';
 
 interface Assignment {
@@ -53,24 +59,29 @@ const ComStudentAssignmentSubmit = () => {
   const [submissionText, setSubmissionText] = useState<string>('');
   const [file, setFile] = useState<File | null>(null);
 
+  // Fetch assignment and existing submission
   const fetchAssignmentAndSubmission = useCallback(async () => {
     if (!assignmentId) return;
 
     try {
       setLoading(true);
+
       const user = await account.get();
       if (!user) return;
 
-      // 1. Fetch Assignment details
+      // 1. Fetch assignment details
       const assignmentRes = await databases.getDocument(
         appwriteConfig.databaseId,
         appwriteConfig.assignmentId || 'assignments',
         assignmentId
       );
-      const fetchedAssignment = assignmentRes as unknown as Assignment;
+
+      const fetchedAssignment =
+        assignmentRes as unknown as Assignment;
+
       setAssignment(fetchedAssignment);
 
-      // 2. Fetch corresponding Course details
+      // 2. Fetch corresponding course details
       if (fetchedAssignment.courseId) {
         try {
           const courseRes = await databases.getDocument(
@@ -78,7 +89,9 @@ const ComStudentAssignmentSubmit = () => {
             appwriteConfig.courseId,
             fetchedAssignment.courseId
           );
+
           const courseData = courseRes as any;
+
           setCourseCode(
             courseData.courseCode ||
               courseData.code ||
@@ -86,28 +99,41 @@ const ComStudentAssignmentSubmit = () => {
               fetchedAssignment.courseId
           );
         } catch (courseErr) {
-          console.error('Failed to fetch course details:', courseErr);
+          console.error(
+            'Failed to fetch course details:',
+            courseErr
+          );
+
           setCourseCode(fetchedAssignment.courseId);
         }
       }
 
-      // 3. Check for existing submission by this community learner
+      // 3. Check for existing submission
       const submissionsRes = await databases.listDocuments(
         appwriteConfig.databaseId,
         appwriteConfig.submissionsId || 'submissions',
         [
           Query.equal('assignmentId', assignmentId),
           Query.equal('studentId', user.$id),
+          Query.limit(1),
         ]
       );
 
       if (submissionsRes.documents.length > 0) {
-        const existingSub = submissionsRes.documents[0] as unknown as Submission;
+        const existingSub =
+          submissionsRes.documents[0] as unknown as Submission;
+
         setSubmission(existingSub);
         setSubmissionText(existingSub.submissionText || '');
+      } else {
+        setSubmission(null);
+        setSubmissionText('');
       }
     } catch (err) {
-      console.error('Failed to fetch assignment submission data:', err);
+      console.error(
+        'Failed to fetch assignment submission data:',
+        err
+      );
     } finally {
       setLoading(false);
     }
@@ -120,38 +146,54 @@ const ComStudentAssignmentSubmit = () => {
   const isPastDue = assignment
     ? new Date() > new Date(assignment.dueDate)
     : false;
+
   const isLocked = !!submission || isPastDue;
 
+  // Submit assignment
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (isLocked || !assignmentId) return;
 
     setSubmitError('');
 
     if (!submissionText.trim() && !file) {
-      setSubmitError('Add notes/links or attach a file before submitting.');
+      setSubmitError(
+        'Add notes/links or attach a file before submitting.'
+      );
       return;
     }
 
     try {
       setSubmitting(true);
+
       const user = await account.get();
       if (!user) return;
 
-      let fileUrl = submission?.fileUrl || '';
+      // Start with an empty file URL.
+      // Existing submissions are locked, so no previous URL is needed.
+      let fileUrl = '';
 
+      // Upload selected file
       if (file) {
-        const bucketId = appwriteConfig.storageId || 'submissions_bucket';
+        const bucketId =
+          appwriteConfig.storageId || 'submissions_bucket';
+
         const uploadedFile = await storage.createFile(
           bucketId,
           ID.unique(),
           file
         );
 
-        const fileView = storage.getFileView(bucketId, uploadedFile.$id);
+        const fileView = storage.getFileView(
+          bucketId,
+          uploadedFile.$id
+        );
+
         fileUrl = fileView.toString();
       }
 
+      // Prepare submission data
       const submissionData = {
         assignmentId,
         studentId: user.$id,
@@ -161,6 +203,7 @@ const ComStudentAssignmentSubmit = () => {
         isRead: false,
       };
 
+      // Save submission to Appwrite
       const resSub = await databases.createDocument(
         appwriteConfig.databaseId,
         appwriteConfig.submissionsId || 'submissions',
@@ -172,8 +215,14 @@ const ComStudentAssignmentSubmit = () => {
       setFile(null);
       setShowSuccessModal(true);
     } catch (err) {
-      console.error('Failed to submit assignment work:', err);
-      setSubmitError('Could not submit your work. Please try again.');
+      console.error(
+        'Failed to submit assignment work:',
+        err
+      );
+
+      setSubmitError(
+        'Could not submit your work. Please try again.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -212,16 +261,20 @@ const ComStudentAssignmentSubmit = () => {
               <span className="inline-block rounded-lg border border-indigo-200/60 bg-indigo-100 px-2.5 py-1 text-[10px] font-bold text-indigo-800">
                 Course: {courseCode || assignment.courseId}
               </span>
+
               <h3 className="text-sm font-bold leading-snug text-slate-900">
                 {assignment.title}
               </h3>
+
               <p className="text-xs leading-relaxed text-slate-600">
                 {assignment.description}
               </p>
+
               <div className="space-y-1.5 border-t border-indigo-100/60 pt-3 text-xs text-slate-600">
                 <p className="truncate font-semibold">
                   Due: {new Date(assignment.dueDate).toLocaleString()}
                 </p>
+
                 <p className="font-semibold text-indigo-700">
                   Total Marks: {assignment.totalMarks}
                 </p>
@@ -243,9 +296,12 @@ const ComStudentAssignmentSubmit = () => {
                     size={15}
                     className="mt-0.5 shrink-0 text-emerald-600 sm:mt-0"
                   />
+
                   <span>
                     Work successfully submitted on{' '}
-                    {new Date(submission.submittedAt).toLocaleDateString()}.
+                    {new Date(
+                      submission.submittedAt
+                    ).toLocaleDateString()}.
                   </span>
                 </div>
               )}
@@ -259,6 +315,7 @@ const ComStudentAssignmentSubmit = () => {
                 <h4 className="text-sm font-bold text-slate-900">
                   Your Work Submission
                 </h4>
+
                 {isLocked && (
                   <span className="inline-flex items-center gap-1 rounded-lg border border-amber-200/60 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 shadow-2xs">
                     <Lock size={12} className="text-amber-700" />
@@ -272,10 +329,13 @@ const ComStudentAssignmentSubmit = () => {
                   <label className="text-[11px] font-bold uppercase tracking-wider text-indigo-900/70">
                     Submission Text / Notes / Links
                   </label>
+
                   <textarea
                     rows={5}
                     value={submissionText}
-                    onChange={(e) => setSubmissionText(e.target.value)}
+                    onChange={(e) =>
+                      setSubmissionText(e.target.value)
+                    }
                     disabled={isLocked}
                     placeholder="Provide detailed notes, answers, or repository links..."
                     className="w-full resize-none rounded-2xl border border-indigo-100 bg-indigo-50/50 px-4 py-3 text-xs font-medium text-slate-900 focus:border-indigo-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
@@ -286,6 +346,7 @@ const ComStudentAssignmentSubmit = () => {
                   <label className="text-[11px] font-bold uppercase tracking-wider text-indigo-900/70">
                     Upload Document / Archive
                   </label>
+
                   <label
                     className={`flex h-32 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 px-4 transition ${
                       isLocked
@@ -298,6 +359,7 @@ const ComStudentAssignmentSubmit = () => {
                         size={22}
                         className="mb-1 shrink-0 text-indigo-500"
                       />
+
                       <p className="max-w-full truncate text-xs font-medium text-slate-600 sm:max-w-[260px]">
                         {file
                           ? file.name
@@ -305,10 +367,12 @@ const ComStudentAssignmentSubmit = () => {
                             ? 'Attached file submitted'
                             : 'Click or tap to browse file'}
                       </p>
+
                       <p className="mt-0.5 text-[10px] text-slate-400">
                         Supports PDF, DOCX, ZIP, or code archives
                       </p>
                     </div>
+
                     <input
                       type="file"
                       className="hidden"
@@ -320,6 +384,7 @@ const ComStudentAssignmentSubmit = () => {
                       }}
                     />
                   </label>
+
                   {submission?.fileUrl && (
                     <div className="pt-1">
                       <a
@@ -350,6 +415,7 @@ const ComStudentAssignmentSubmit = () => {
                   >
                     Back
                   </button>
+
                   {!isLocked && (
                     <button
                       type="submit"
@@ -357,8 +423,12 @@ const ComStudentAssignmentSubmit = () => {
                       className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-semibold text-white shadow-md shadow-indigo-100 transition-all hover:bg-indigo-700 disabled:opacity-50 sm:w-auto"
                     >
                       {submitting && (
-                        <Loader2 size={14} className="animate-spin" />
+                        <Loader2
+                          size={14}
+                          className="animate-spin"
+                        />
                       )}
+
                       <Send size={14} />
                       <span>Submit Assignment</span>
                     </button>
@@ -370,7 +440,9 @@ const ComStudentAssignmentSubmit = () => {
         </div>
       ) : (
         <div className="py-16 text-center">
-          <p className="text-xs text-slate-500">Assignment not found.</p>
+          <p className="text-xs text-slate-500">
+            Assignment not found.
+          </p>
         </div>
       )}
 
@@ -386,6 +458,7 @@ const ComStudentAssignmentSubmit = () => {
               <h4 className="text-base font-semibold tracking-tight text-slate-900">
                 Assignment Submitted!
               </h4>
+
               <p className="px-2 text-xs leading-relaxed text-slate-500">
                 Your work for{' '}
                 <span className="font-semibold text-slate-700">
@@ -399,14 +472,19 @@ const ComStudentAssignmentSubmit = () => {
               <div className="space-y-1 rounded-2xl border border-indigo-100/80 bg-indigo-50/50 p-3.5 text-left">
                 <div className="flex items-center justify-between text-[10px] font-medium text-slate-500">
                   <span>Status</span>
+
                   <span className="flex items-center gap-1 font-bold text-emerald-700">
                     Submitted
                   </span>
                 </div>
+
                 <div className="flex items-center justify-between text-[11px] font-semibold text-slate-800">
                   <span>Logged Time</span>
+
                   <span>
-                    {new Date(submission.submittedAt).toLocaleTimeString([], {
+                    {new Date(
+                      submission.submittedAt
+                    ).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
@@ -427,6 +505,7 @@ const ComStudentAssignmentSubmit = () => {
                   <span>View File</span>
                 </a>
               )}
+
               <button
                 type="button"
                 onClick={() => {
